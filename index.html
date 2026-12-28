@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080b12"><title>JUSTICE: APOKOLIPS</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070c;color:#e9edf4;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:16px;display:flex;flex-direction:column;justify-content:space-between;text-shadow:0 2px 8px #000}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.brand{font-weight:900;letter-spacing:.18em;font-size:13px;color:#d8e2ee}.mission{font-size:11px;color:#aab7c7;margin-top:6px;letter-spacing:.12em}
+.panel{background:#07101dcc;border:1px solid #60708066;padding:10px 12px;min-width:150px;backdrop-filter:blur(8px)}
+.small{font-size:10px;color:#9aaabd;letter-spacing:.12em}.health{height:7px;background:#26313c;margin-top:7px;width:150px}.health i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#b13d3d,#e4ad73)}
+#heroName{font-size:15px;font-weight:800;margin-top:3px}.bottom{display:flex;justify-content:space-between;align-items:end;gap:10px}.hint{font-size:11px;color:#b5c0cc;max-width:230px;line-height:1.5}
+.controls{pointer-events:auto;display:flex;gap:9px;align-items:end}.btn{border:1px solid #9caec055;background:#0b1423cc;color:#f1f5f9;padding:13px 14px;border-radius:3px;font-weight:800;font-size:11px;letter-spacing:.08em;min-width:54px;min-height:48px;touch-action:none}
+.btn:active,.btn.active{background:#8d3d35;color:white}.move{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,38px);gap:4px;pointer-events:auto}.move .btn{min-width:0;min-height:0;padding:5px}
+#start{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 42%,#26313b99,#05070cf5 68%);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:5}
+.card{max-width:520px}.eyebrow{font-size:11px;letter-spacing:.35em;color:#c07d67}.title{font-size:clamp(36px,9vw,72px);font-weight:1000;letter-spacing:.06em;line-height:.9;margin:16px 0}.subtitle{color:#aeb8c4;line-height:1.6;font-size:14px}.startbtn{margin-top:22px;padding:16px 28px;background:#a34438;color:white;border:0;font-weight:900;letter-spacing:.16em}
+#toast{position:fixed;top:34%;left:50%;transform:translateX(-50%);font-weight:900;letter-spacing:.2em;color:#f1d4a2;text-shadow:0 2px 15px #000;opacity:0;transition:opacity .2s;pointer-events:none}
+@media(min-width:800px){.controls{gap:12px}.btn{min-width:66px}.move{grid-template-columns:repeat(3,48px)}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="top"><div><div class="brand">DC // ELSEWORLDS PROJECT</div><div class="mission">APOKOLIPS IS COMING · SECTOR 07</div></div>
+ <div class="panel"><div class="small">VITALS</div><div class="health"><i id="healthbar"></i></div><div id="heroName">BATMAN</div></div></div>
+ <div class="bottom"><div class="hint" id="hint">WASD / arrows to move · SPACE to strike · Q to switch hero<br>Defeat the Parademon and survive the invasion.</div>
+ <div class="controls">
+  <div class="move"><button class="btn" data-key="ArrowUp" style="grid-column:2">▲</button><button class="btn" data-key="ArrowLeft" style="grid-column:1;grid-row:2">◀</button><button class="btn" data-key="ArrowDown" style="grid-column:2;grid-row:2">▼</button><button class="btn" data-key="ArrowRight" style="grid-column:3;grid-row:2">▶</button></div>
+  <button class="btn" id="switch">HERO</button><button class="btn" id="attack">ATTACK</button>
+ </div></div>
+</div>
+<div id="toast"></div>
+<div id="start"><div class="card"><div class="eyebrow">A FAN-MADE 3D BROWSER GAME</div><div class="title">JUSTICE:<br>APOKOLIPS</div><p class="subtitle">The sky has gone dark. An invasion has begun. Take control of Batman, the Scarlet Speedster, or the Emerald Knight and push back the forces of Apokolips.</p><p class="subtitle">Optimized for touch screens · Best played in landscape</p><button class="startbtn" id="begin">ENTER THE WAR</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x080d16);scene.fog=new THREE.Fog(0x080d16,24,75);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9aafc8,0x17131a,1.25));
+const keyLight=new THREE.DirectionalLight(0xffd8b0,2.2);keyLight.position.set(-9,16,8);keyLight.castShadow=true;scene.add(keyLight);
+const redLight=new THREE.PointLight(0xb13d31,26,35);redLight.position.set(8,5,-9);scene.add(redLight);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x222831,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const grid=new THREE.GridHelper(100,50,0x46505b,0x303944);grid.position.y=.012;scene.add(grid);
+function box(x,y,z,sx,sy,sz,color,rough=.8){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:rough}));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+for(let i=0;i<22;i++){let x=(Math.random()-.5)*65,z=-12-Math.random()*42,h=3+Math.random()*11;box(x,h/2,z,2+Math.random()*4,h,2+Math.random()*4,0x171e28)}
+// distant invasion pylons
+for(let i=0;i<7;i++){let x=-22+i*7;let p=box(x,5,-30,1,10,1,0x482d31);p.material.emissive=new THREE.Color(0x190707)}
+function makeHero(type){
+ const g=new THREE.Group();const palette=type===0?{body:0x151b24,accent:0x8a9aaa,head:0x11151c}:type===1?{body:0x8c2028,accent:0xf2c66d,head:0x8b1e25}:{body:0x0c6c59,accent:0x9af2c7,head:0x0a4b42};
+ const torso=new THREE.Mesh(new THREE.BoxGeometry(.9,1.25,.48),new THREE.MeshStandardMaterial({color:palette.body,metalness:.25,roughness:.55}));torso.position.y=1.55;torso.castShadow=true;g.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),new THREE.MeshStandardMaterial({color:palette.head,metalness:.15}));head.position.y=2.42;head.castShadow=true;g.add(head);
+ const belt=new THREE.Mesh(new THREE.BoxGeometry(.95,.15,.52),new THREE.MeshStandardMaterial({color:palette.accent,metalness:.5}));belt.position.y=1.05;g.add(belt);
+ for(let side of [-1,1]){let arm=new THREE.Mesh(new THREE.BoxGeometry(.27,.9,.3),new THREE.MeshStandardMaterial({color:palette.body}));arm.position.set(side*.62,1.55,0);arm.castShadow=true;g.add(arm);
+ let leg=new THREE.Mesh(new THREE.BoxGeometry(.34,.85,.38),new THREE.MeshStandardMaterial({color:palette.body}));leg.position.set(side*.24,.48,0);leg.castShadow=true;g.add(leg)}
+ if(type===0){let cape=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.65,.08),new THREE.MeshStandardMaterial({color:0x080c13,side:THREE.DoubleSide}));cape.position.set(0,1.5,.34);g.add(cape);for(let s of [-1,1]){let ear=new THREE.Mesh(new THREE.ConeGeometry(.09,.32,5),new THREE.MeshStandardMaterial({color:0x11151c}));ear.position.set(s*.21,2.76,0);g.add(ear)}}
+ if(type===1){for(let s of [-1,1]){let bolt=new THREE.Mesh(new THREE.ConeGeometry(.08,.25,5),new THREE.MeshStandardMaterial({color:0xffd56a,emissive:0x6d2a00}));bolt.rotation.z=Math.PI/2;bolt.position.set(s*.37,2.4,0);g.add(bolt)}}
+ if(type===2){let ring=new THREE.Mesh(new THREE.TorusGeometry(.45,.06,8,24),new THREE.MeshStandardMaterial({color:0x9affcb,emissive:0x145d39}));ring.position.set(.52,1.6,0);g.add(ring)}
+ g.position.set(0,0,4);scene.add(g);return g;
+}
+const heroes=[makeHero(0),makeHero(1),makeHero(2)];heroes.forEach((h,i)=>h.visible=i===0);
+let active=0,hp=100,enemyHp=100,started=false,attackCooldown=0;
+function makeEnemy(){const g=new THREE.Group();const mat=new THREE.MeshStandardMaterial({color:0x4c514f,metalness:.35,roughness:.65});let torso=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.45,.7),mat);torso.position.y=1.55;g.add(torso);let head=new THREE.Mesh(new THREE.SphereGeometry(.42,14,12),new THREE.MeshStandardMaterial({color:0x6d6258}));head.position.y=2.55;g.add(head);for(let s of [-1,1]){let wing=new THREE.Mesh(new THREE.BoxGeometry(1.3,.12,.65),mat);wing.position.set(s*.9,2.1,.2);wing.rotation.z=s*.25;g.add(wing)}g.position.set(0,0,-9);g.traverse(o=>{if(o.isMesh)o.castShadow=true});scene.add(g);return g}
+const enemy=makeEnemy();
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyQ')switchHero();if(e.code==='Space'){e.preventDefault();attack()}});addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true;b.classList.add('active')});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{keys[k]=false;b.classList.remove('active')}))});
+function toast(t){let el=document.querySelector('#toast');el.textContent=t;el.style.opacity=1;setTimeout(()=>el.style.opacity=0,1000)}
+function switchHero(){active=(active+1)%3;heroes.forEach((h,i)=>h.visible=i===active);document.querySelector('#heroName').textContent=['BATMAN','THE FLASH','GREEN LANTERN'][active];toast(['THE DARK KNIGHT','SPEED FORCE','WILLPOWER'][active]);}
+document.querySelector('#switch').onclick=switchHero;
+document.querySelector('#attack').addEventListener('pointerdown',attack);
+function attack(){if(!started||attackCooldown>0||enemyHp<=0)return;attackCooldown=.55;const h=heroes[active];const d=h.position.distanceTo(enemy.position);if(d<5.8){let damage=active===1?24:active===2?21:16;enemyHp=Math.max(0,enemyHp-damage);enemy.rotation.y+=.35;toast(active===1?'SPEED FORCE STRIKE':active===2?'CONSTRUCT BLAST':'BATARANG STRIKE');if(enemyHp===0){toast('PARADEMON DEFEATED');enemy.visible=false;document.querySelector('#hint').textContent='The first wave is broken. Apokolips still watches from the sky.'}}else toast('MOVE CLOSER');}
+document.querySelector('#begin').onclick=()=>{started=true;document.querySelector('#start').style.display='none';toast('THE INVASION BEGINS')};
+const clock=new THREE.Clock();
+function update(dt){if(!started)return;let h=heroes[active],speed=active===1?10:active===2?7:5.7;let dx=0,dz=0;if(keys.ArrowLeft||keys.KeyA)dx-=1;if(keys.ArrowRight||keys.KeyD)dx+=1;if(keys.ArrowUp||keys.KeyW)dz-=1;if(keys.ArrowDown||keys.KeyS)dz+=1;let len=Math.hypot(dx,dz)||1;h.position.x+=dx/len*speed*dt;h.position.z+=dz/len*speed*dt;h.position.x=THREE.MathUtils.clamp(h.position.x,-19,19);h.position.z=THREE.MathUtils.clamp(h.position.z,-23,12);if(dx||dz)h.rotation.y=Math.atan2(dx,dz);
+ if(attackCooldown>0)attackCooldown-=dt;
+ if(enemyHp>0){enemy.lookAt(h.position.x,1.5,h.position.z);let v=new THREE.Vector3(h.position.x-enemy.position.x,0,h.position.z-enemy.position.z);let dist=v.length();if(dist>2.3){v.normalize();enemy.position.addScaledVector(v,dt*1.65)}else if(Math.random()<dt*.45){hp=Math.max(0,hp-5);document.querySelector('#healthbar').style.width=hp+'%';if(hp===0)toast('HERO DOWN · SWITCH HERO')}}
+ const target=new THREE.Vector3(h.position.x+0,3.2,h.position.z+7.5);camera.position.lerp(new THREE.Vector3(h.position.x,7.2,h.position.z+11.5),1-Math.pow(.001,dt));camera.lookAt(target);
+}
+function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04);update(dt);let t=clock.elapsedTime;heroes.forEach((h,i)=>{if(h.visible)h.position.y=Math.sin(t*5)*.025});if(enemyHp>0)enemy.position.y=Math.sin(t*2)*.05;renderer.render(scene,camera)}
+loop();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
